@@ -8,13 +8,6 @@ service cloud.firestore {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // DEMO FAMILY: Public read access for hackathon judges
-    // Allows anyone to READ the demo family data, but only owner can WRITE
-    match /families/nKUVUPwhEQOnYH2lhfTIlw71rhT2/{document=**} {
-      allow read: if true;  // Public read access for demo
-      allow write: if request.auth != null && request.auth.uid == 'nKUVUPwhEQOnYH2lhfTIlw71rhT2';
-    }
-
     // Families and all subcollections (profiles, logs, insights)
     // Access is granted if the user's record (which they own) matches this familyId
     match /families/{familyId}/{document=**} {

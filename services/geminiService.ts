@@ -1,8 +1,11 @@
 
-import { GoogleGenAI, Type } from "@google/genai";
 import { LogEntry, ChildProfile, NeuralReading, ChatMessage, Activity, ActivityCategory, KnowledgeSource, Value, ValueDialogue } from "../types";
 
-const aiClient = () => new GoogleGenAI({ apiKey: process.env.API_KEY });
+const loadGenAI = async () => await import("@google/genai");
+const aiClient = async () => {
+  const { GoogleGenAI } = await loadGenAI();
+  return new GoogleGenAI({ apiKey: process.env.API_KEY });
+};
 
 const formatKnowledgeBase = (sources: KnowledgeSource[]) => {
   if (!sources.length) return "";
@@ -15,7 +18,8 @@ export const processLogEntry = async (
   child: ChildProfile,
   imageData?: string
 ): Promise<Partial<LogEntry['extracted']>> => {
-  const ai = aiClient();
+  const { Type } = await loadGenAI();
+  const ai = await aiClient();
   const parts: any[] = [{ text: `PARENT OBSERVATION: "${input}"` }];
   if (imageData) {
     parts.push({
@@ -72,7 +76,7 @@ export const processLogEntry = async (
 };
 
 export const generateActivityIcon = async (activityName: string): Promise<string> => {
-  const ai = aiClient();
+  const ai = await aiClient();
   const prompt = `A soft sticker icon of ${activityName}.Minimalist, whimsical watercolor style, pure white background.`;
   const response = await ai.models.generateContent({
     model: 'gemini-2.5-flash-image',
@@ -90,7 +94,8 @@ export const generateNeuralReading = async (
   child: ChildProfile,
   knowledge: KnowledgeSource[] = []
 ): Promise<NeuralReading> => {
-  const ai = aiClient();
+  const { Type } = await loadGenAI();
+  const ai = await aiClient();
   const kb = formatKnowledgeBase(knowledge);
 
   const recentLogs = logs.slice(0, 10).map(l => ({
@@ -149,7 +154,7 @@ export const generateChatResponse = async (
   knowledge: KnowledgeSource[] = [],
   newImageData?: string
 ): Promise<string> => {
-  const ai = aiClient();
+  const ai = await aiClient();
   const kb = formatKnowledgeBase(knowledge);
   const historyParts = history.map(msg => ({ role: msg.role === 'user' ? 'user' : 'model', parts: [{ text: msg.text }] }));
 
@@ -164,7 +169,8 @@ export const generateChatResponse = async (
 };
 
 export const generateValueDialogue = async (value: Value, child: ChildProfile, logs: LogEntry[], knowledge: KnowledgeSource[] = []): Promise<ValueDialogue> => {
-  const ai = aiClient();
+  const { Type } = await loadGenAI();
+  const ai = await aiClient();
   const kb = formatKnowledgeBase(knowledge);
   const recentLogs = logs.slice(0, 5).map(l => l.content).join('\n');
 
@@ -205,7 +211,7 @@ Format in JSON.`,
 };
 
 export const transcribeAudio = async (audioBlob: Blob): Promise<string> => {
-  const ai = aiClient();
+  const ai = await aiClient();
 
   // Convert blob to base64
   const arrayBuffer = await audioBlob.arrayBuffer();

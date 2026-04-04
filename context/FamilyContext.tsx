@@ -20,13 +20,6 @@ import { processLogEntry, generateNeuralReading, generateChatResponse, generateV
 import { ChildProfile, ParentProfile, LogEntry, NeuralReading, ChatMessage, Value, ValueDialogue, KnowledgeSource, Activity, ScheduledClass, ActivityCategory, Mood } from '../types';
 import { PREDEFINED_ICONS } from '../constants';
 
-// DEMO USER for Hackathon (uses real family data)
-const MOCK_DEMO_USER = {
-    uid: 'nKUVUPwhEQOnYH2lhfTIlw71rhT2',
-    displayName: 'Dinesh Vijayakumar',
-    email: 'dinwin1989@gmail.com'
-} as any;
-
 interface FamilyContextType {
     user: User | null;
     familyId: string | null;
@@ -38,12 +31,10 @@ interface FamilyContextType {
     scheduledClasses: ScheduledClass[];
     knowledge: KnowledgeSource[];
     chatMessages: ChatMessage[];
-    isDemoMode: boolean;
     isLoading: boolean;
     authLoading: boolean;
 
     // Actions
-    loginDemo: () => void;
     logout: () => Promise<void>;
     setChild: (child: ChildProfile) => void;
     saveChildProfile: (profile: ChildProfile) => Promise<void>;
@@ -79,7 +70,6 @@ export const useFamily = () => {
 export const FamilyProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     const [user, setUser] = useState<User | null>(null);
     const [familyId, setFamilyId] = useState<string | null>(null);
-    const [isDemoMode, setIsDemoMode] = useState(false);
     const [authLoading, setAuthLoading] = useState(true);
 
     const [child, setChild] = useState<ChildProfile | null>(null);
@@ -187,7 +177,7 @@ export const FamilyProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
 
-            if (currentUser && !isDemoMode) {
+            if (currentUser) {
                 setUser(currentUser);
 
                 // Get familyId synchronously from initFamilyData return value
@@ -214,20 +204,11 @@ export const FamilyProvider: React.FC<{ children: ReactNode }> = ({ children }) 
             setAuthLoading(false);
         });
         return () => unsubscribe();
-    }, [isDemoMode, initFamilyData]);
-
-    const loginDemo = () => {
-        setIsDemoMode(true);
-        setUser(MOCK_DEMO_USER);
-        initFamilyData('nKUVUPwhEQOnYH2lhfTIlw71rhT2');
-    };
+}, [initFamilyData]);
 
     const logout = async () => {
         try {
-            // If in demo mode, skip Firebase signOut (demo user is not a real Firebase user)
-            if (!isDemoMode) {
-                await signOut(auth);
-            }
+            await signOut(auth);
 
             // Clear local state
             setUser(null);
@@ -240,7 +221,6 @@ export const FamilyProvider: React.FC<{ children: ReactNode }> = ({ children }) 
             setScheduledClasses([]);
             setKnowledge([]);
             setChatMessages([]);
-            setIsDemoMode(false);
         } catch (error) {
             alert('Failed to log out. Please try again.');
         }
@@ -500,8 +480,8 @@ export const FamilyProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     return (
         <FamilyContext.Provider value={{
             user, familyId, child, parents, logs, readings, activities, scheduledClasses, knowledge, chatMessages,
-            isDemoMode, isLoading, authLoading,
-            loginDemo, logout, setChild, saveChildProfile, saveParentProfileData, removeParentFromFamily, leaveFamily, joinFamily,
+            isLoading, authLoading,
+            logout, setChild, saveChildProfile, saveParentProfileData, removeParentFromFamily, leaveFamily, joinFamily,
             addLog, addActivity, addSchedule, updateSchedule, deleteSchedule, moveClass,
             generateReading, sendChatMessage, addKnowledge, updateKnowledge, deleteKnowledge, getParentName, runMigration, wipeData,
             transcribeAudio
